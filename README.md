@@ -1,12 +1,10 @@
 # EULER — Observatório matemático
 
-Laboratório interativo em Three.js com superposição de ondas complexas pela fórmula de Euler, campos elétrico e magnético, polarização linear/circular/elíptica e recursão finita de frequências e amplitudes.
+Laboratório interativo para geração de modelos 3D baseados em matemática, construído em Three.js com superposição de ondas complexas pela fórmula de Euler, campos elétrico e magnético, polarização linear/circular/elíptica e recursão finita de frequências e amplitudes.
 
 ## Interface
 
 A identidade visual usa uma cena ampla à esquerda e uma mesa de controle à direita, com seções recolhíveis para osciladores, visualização e paletas. Em telas menores, o painel fica abaixo da visualização. **Modo foco** amplia a cena e oculta os painéis; o mesmo botão ou a tecla Esc restaura a interface. **Cor & atmosfera** reúne as 12 paletas. A apresentação está centralizada em `dist/studio.css` e as interações da interface em `dist/studio.js`; os modelos matemáticos continuam nos módulos existentes.
-
-O projeto permanece local. Nenhum envio a um novo repositório Git foi realizado.
 
 ## Executar
 
