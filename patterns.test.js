@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {patternModes,patternPoint} from './dist/patterns.js';
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} ≠ ${b}`);
+test('integer Lissajous and torus frequencies close their curves',()=>{for(const mode of ['lissajous','torus'])for(const t of [0,.7,4]){const s=patternModes[mode].defaults;const a=patternPoint(mode,0,t,s),b=patternPoint(mode,1,t,s);a.forEach((v,i)=>near(v,b[i]));}});
+test('logarithmic spiral has exponential radial growth',()=>{const s={...patternModes.spiral.defaults,growth:Math.log((1+Math.sqrt(5))/2)/(Math.PI/2)};const radius=v=>Math.hypot(...patternPoint('spiral',v,0,s).slice(0,2));near(radius(1),8);near(radius(.5+1/(4*s.turns))/radius(.5),(1+Math.sqrt(5))/2);});
+test('zero spiral growth is a circle with constant radius',()=>{const s={...patternModes.spiral.defaults,growth:0};for(let i=0;i<=20;i++)near(Math.hypot(...patternPoint('spiral',i/20,.4,s)),8);});
+test('first Fourier harmonic is the expected sine and converges inside the square plateau',()=>{near(patternPoint('fourier',.625,0,{terms:1})[1],12/Math.PI);assert.ok(Math.abs(patternPoint('fourier',.625,0,{terms:40})[1]-3)<.03);near(patternPoint('fourier',.5,0,{terms:40})[1],0);});
+test('torus curve lies on its defining toroidal surface',()=>{const s=patternModes.torus.defaults;for(let i=0;i<=30;i++){const [x,y,z]=patternPoint('torus',i/30,.6,s);near((Math.hypot(x,y)-5)**2+z*z,s.tube**2);}});
+test('all control extremes produce finite bounded coordinates',()=>{for(const [mode,m] of Object.entries(patternModes))for(const side of [2,3]){const s={...m.defaults};for(const control of m.controls)s[control[0]]=control[side];for(let i=0;i<=100;i++)for(const v of patternPoint(mode,i/100,100,s)){assert.ok(Number.isFinite(v));assert.ok(Math.abs(v)<20);}}});

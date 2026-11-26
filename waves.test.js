@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sample,fields,components,interference,C} from './dist/waves.js';
+const s={amplitude:2,depth:1,phase:0,twist:0,ratio:2,decay:.5,polarization:'circular'};
+test('Euler yields a unit rotation scaled by amplitude',()=>{for(let x=0;x<7;x+=.1){const [re,im]=sample(x,0,s);assert.ok(Math.abs(Math.hypot(re,im)-2)<1e-12);}});
+test('recursive amplitudes sum geometrically at zero phase',()=>{assert.deepEqual(sample(0,0,{...s,depth:4}),[3.75,0]);});
+test('vacuum fields are transverse, orthogonal and propagate along +x',()=>{for(let x=0;x<7;x+=.13){const f=fields(x,.7,s);assert.ok(Math.abs(f.ey*f.by+f.ez*f.bz)<1e-12);assert.ok(f.ey*f.bz-f.ez*f.by>0);assert.equal(Math.hypot(f.ey,f.ez),Math.hypot(f.by,f.bz));}});
+test('traveling wave preserves phase along x=t',()=>{assert.deepEqual(sample(7,7,s),sample(0,0,s));assert.equal(C/1e6,299.792458);});
+test('displayed phasors sum to the actual complex wave',()=>{for(const ratio of [1,1.5,2.5])for(const depth of [1,4,7]){const state={...s,ratio,depth,twist:.7};const parts=components(.9,1.2,state);const sum=parts.reduce((v,p)=>[v[0]+p.re,v[1]+p.im],[0,0]);const actual=sample(.9,1.2,state);assert.ok(Math.abs(sum[0]-actual[0])<1e-10);assert.ok(Math.abs(sum[1]-actual[1])<1e-10);}});
+test('perpendicular scalar waves reinforce and cancel at expected phases',()=>{assert.equal(interference(0,0,0,s),2);assert.ok(Math.abs(interference(0,Math.PI,0,s))<1e-12);assert.ok(Math.abs(interference(0,0,0,{...s,twist:Math.PI}))<1e-12);});
+test('zero amplitude stays finite across all mathematical views',()=>{const state={...s,amplitude:0,depth:7};assert.deepEqual(sample(2,3,state),[0,0]);assert.equal(interference(2,1,3,state),0);assert.ok(components(2,3,state).every(p=>Number.isFinite(p.re)&&p.amplitude===0));});
