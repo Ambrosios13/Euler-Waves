@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {navigate} from './dist/navigation-math.js';
+test('immersive lifecycle moves, clears held input, and restores the external camera',()=>{
+ const nodes=new Map(),events={},windowEvents={},classes=new Set();
+ const element=id=>{if(!nodes.has(id))nodes.set(id,{value:'7',textContent:id==='pause'?'Pausar':'',dataset:{flight:id},handlers:{},addEventListener(t,f){(this.handlers[t]??=[]).push(f);},setAttribute(){},focus(){},setPointerCapture(){}});return nodes.get(id);};
+ const pads=['forward','back','up','down','left','right'].map(element);
+ const doc={getElementById:element,querySelectorAll:()=>pads,addEventListener(t,f){(events[t]??=[]).push(f);},body:{classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)}}};
+ const win={addEventListener(t,f){windowEvents[t]=f;}};
+ const position={p:[0,0,30],fromArray(p){this.p=[...p];},toArray(){return [...this.p];}};
+ const camera={position,fov:42,near:.1,rotation:{set(){}},add(){},updateProjectionMatrix(){}},orbit={enabled:true};
+ const source=readFileSync(new URL('./dist/immersion.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export function createImmersion','return function createImmersion');
+ const create=new Function('THREE','navigate','document','window',source)({PointLight:class{}},navigate,doc,win);
+ let exits=0;
+ const controller=create({camera,orbit,scene:{add(){}},canvas:element('canvas'),getWorld:()=>({half:[40,40,40],spawn:[3,3,3]}),onExit(){exits++;}});
+ const trigger=(el,type,e={})=>{for(const f of el.handlers[type]??[])f(e);};
+ trigger(element('immersive-enter'),'click');assert.equal(controller.active,true);assert.equal(orbit.enabled,false);assert.equal(camera.fov,75);
+ const keyboard={code:'KeyW',target:{closest:()=>false},preventDefault(){}};events.keydown.forEach(f=>f(keyboard));controller.update(.05);assert.ok(position.p[2]<3);
+ windowEvents.blur();const before=position.toArray();controller.update(.05);assert.deepEqual(position.p,before);
+ trigger(element('up'),'pointerdown',{preventDefault(){},pointerId:1});controller.update(.05);assert.ok(position.p[1]>before[1]);
+ trigger(element('up'),'lostpointercapture');const stopped=position.toArray();controller.update(.05);assert.deepEqual(position.p,stopped);
+ trigger(element('immersive-exit'),'click');assert.equal(controller.active,false);assert.equal(orbit.enabled,true);assert.equal(camera.fov,42);assert.equal(camera.near,.1);assert.equal(exits,1);assert.ok(!classes.has('immersive-mode'));
+});
+test('large wave material injects analytic displacement, normals and signed colors',()=>{
+ const source=readFileSync(new URL('./dist/wave-material.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export function animateWaveMaterial','return function animateWaveMaterial');
+ const material={},animate=new Function('Color',source)(class{}),uniforms=animate(material);
+ const shader={uniforms:{},vertexShader:'#include <beginnormal_vertex>\n#include <begin_vertex>\n#include <color_vertex>'};material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.wavePhase,uniforms.wavePhase);
+ assert.match(shader.vertexShader,/transformed\.y=2\.5\*waveSample/);
+ assert.match(shader.vertexShader,/objectNormal=normalize/);
+ assert.match(shader.vertexShader,/vColor\.rgb/);
+ assert.equal(uniforms.waveEnabled.value,0);
+});

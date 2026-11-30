@@ -1,6 +1,13 @@
 # EULER — Observatório matemático
 
-Laboratório interativo para geração de modelos 3D baseados em matemática, construído em Three.js com superposição de ondas complexas pela fórmula de Euler, campos elétrico e magnético, polarização linear/circular/elíptica e recursão finita de frequências e amplitudes.
+Laboratório educacional que conecta equações, visualizações interativas e contexto científico. A entrada oferece um microtour sobre Euler, giroides e interferência; o laboratório permite investigar parâmetros e navegar por estruturas em 3D. Modelos físicos idealizados, aproximações geométricas e construções autorais são identificados explicitamente.
+
+## Leitura científica
+
+- [Fundamentos, evidências, equações e limites](docs/SCIENCE.md)
+- [Como contribuir com rigor e rastreabilidade](CONTRIBUTING.md)
+
+A página inicial está em `dist/index.html`; as visualizações ficam em `dist/lab.html`. O microtour tem quatro etapas e pode ser revisto a partir do laboratório. Links como `lab.html?mode=labyrinth` abrem diretamente o experimento correspondente. A landing funciona sem WebGL e sem carregar Three.js; a visualização 3D mantém seus requisitos próprios.
 
 ## Interface
 
@@ -24,6 +31,24 @@ A frequência usa escala logarítmica. Por padrão, a janela física é fixa e a
 
 O modelo soma A rⁿ exp[i(qⁿ(kx − ωt) + φ + nδ)], com δ ajustável (inicialmente 0,35 rad). A recursão finita possui até sete camadas. Não é um solver numérico de Maxwell nem um fractal infinito. As componentes propagam-se no vácuo em +x, com E transversal e B = k̂ × E / c.
 
+## Navegação imersiva
+
+Nos modos **Labirinto 3D** e **Ondas multidirecionais**, clique em **Entrar na estrutura**. A cena ocupa a janela e a câmera passa para primeira pessoa, com iluminação próxima ao observador. **Vista externa** ou **Esc** restaura o enquadramento orbital; **Recomeçar** retorna à posição inicial.
+
+- WASD ou setas: avançar, recuar e deslocar para os lados.
+- E / Q: subir / descer. Shift acelera o voo.
+- Arraste a cena para olhar; **Capturar mouse** permite olhar continuamente. Se o navegador não permitir a captura, o arraste continua disponível.
+- Em telas de toque, use os seis botões de movimento e arraste a cena para olhar.
+- A velocidade de voo é independente da animação. **Pausar formas** congela a geometria e mantém a navegação disponível.
+
+O modo é voo livre, **sem colisões com superfícies**, limitado ao volume explorável. Não simula um personagem com gravidade. O movimento é interrompido quando a janela perde foco, evitando teclas presas.
+
+O labirinto começa com **3×3×3 células conectadas** e pode crescer até **5×5×5**. Uma célula periódica é compartilhada por instâncias, preservando a equação em cada translação de 2π. A escala de cena é 4; a extensão padrão por eixo é aproximadamente 75 unidades, contra 10,7 na versão anterior. A cor de altura se repete em cada célula.
+
+As ondas começam com uma extensão de **98,4 unidades por lado** e **três camadas espaciais**. Extensão e número de camadas são ajustáveis. As camadas são cópias da superfície separadas verticalmente, criando espaços para navegação; não são novas componentes físicas da soma. A resolução cresce com o domínio, mantendo pelo menos 16 intervalos por ciclo. Deslocamento, cor e normais das ondas são calculados analiticamente na GPU, evitando remalhar o campo a cada instante.
+
+Os testes cobrem direção e velocidade do movimento, limites espaciais, perda de foco, retorno da câmera, periodicidade das células, camadas e resolução ampliada. Testes de código não substituem validação WebGL no navegador.
+
 ## Modos de exploração
 
 - **Campos E / B**: representação eletromagnética original com polarização ajustável.
@@ -31,6 +56,28 @@ O modelo soma A rⁿ exp[i(qⁿ(kx − ωt) + φ + nδ)], com δ ajustável (ini
 - **Interferência**: uma superfície escalar combina ondas perpendiculares, H = [Re Ψ(x,t) + Re Ψ(z,t; φ+δ)] / 2. As cores codificam a amplitude com sinal. O preset Mar de interferência abre esse modo. O número de camadas desenhadas é limitado pela amostragem da malha e informado na interface.
 
 O painel de fasores mostra as componentes somadas ponta a ponta em x = 0, incluindo módulo e argumento da resultante. A fase é indefinida quando o módulo é zero. As barras representam as amplitudes relativas das componentes do modelo, não uma FFT; componentes com a mesma frequência ainda aparecem separadas. A superfície e a trajetória são explorações matemáticas, não campos eletromagnéticos adicionais.
+
+## Aperfeiçoamentos dos modos originais
+
+- As curvas E/cB, trajetória complexa, Lissajous, espiral, Fourier e toroide usam traços com espessura ajustável de 1 a 4 pixels. Os segmentos reutilizam buffers; a espessura não altera as coordenadas matemáticas. Implementação baseada nos [segmentos largos do Three.js r180](https://github.com/mrdoob/three.js/blob/r180/examples/jsm/lines/LineSegments2.js).
+- As hastes E/cB adaptam a quantidade de posições à frequência. Acima de 512 intervalos necessários, ficam ocultas com aviso, para evitar padrões falsos por subamostragem. A curva permanece com sua resolução completa.
+- A interferência original agora tem iluminação e alternância entre superfície preenchida e malha. A escala de cor usa apenas as componentes efetivamente desenhadas; adicionar componentes omitidas não modifica a coloração. A iluminação acrescenta sombreamento gráfico, não intensidade física.
+- O painel de fasores informa o raio de referência e permite desativar a escala automática. A escala fixa cobre toda a faixa de amplitudes e deixa evidente o efeito do controle de amplitude.
+- A profundidade da trajetória complexa varia de 0 a 16: zero exibe sua projeção no plano complexo. A configuração inicial continua sendo 10.
+- Fourier permite sobrepor os patamares da onda quadrada ideal, sem ligar artificialmente os saltos. O toroide pode mostrar a superfície do toro de suporte. Ambas as referências podem ser ocultadas.
+- A vista inicial considera amplitude e proporção da tela, com novo enquadramento ao redimensionar. A animação pausada reaproveita a geometria das ondas e da interferência, reduzindo recálculos.
+
+## Superfícies e volume
+
+Três novos experimentos aparecem nas abas e no seletor de presets:
+
+- **Flor harmônica:** superfície polar com 3 a 11 pétalas, definida por uma soma finita de harmônicos. A fase modifica as ondulações; a cor acompanha o parâmetro angular e fecha seu ciclo na emenda.
+- **Labirinto trigonométrico:** superfície de nível de `sen(X) cos(Y) + sen(Y) cos(Z) + sen(Z) cos(X)`. O controle de nível modifica os túneis. A malha usa tetraedros em 25 células por eixo; é uma aproximação com bordas abertas no recorte, não uma superfície mínima exata. A cor indica altura.
+- **Interferência multidirecional:** soma normalizada de 3 a 11 ondas planas. A altura é `2,5H`, com `H` entre −1 e 1. A escala de cores permanece fixa e codifica o sinal e a amplitude, não intensidade eletromagnética.
+
+Os controles próprios incluem fase e estrutura. Pausa, velocidade visual, órbita, paletas e exportação PNG se aplicam aos novos modos. A iluminação revela o volume e é uma escolha gráfica. As equações, os domínios e as escalas estão disponíveis abaixo dos controles de cada modo.
+
+As malhas iniciais são calculadas por um Web Worker, com uma única solicitação em processamento e descarte de resultados de parâmetros antigos. Flor e labirinto usam fase quantizada em 0,02 rad para evitar recálculos desnecessários; telas lentas podem exibir menos estados intermediários. As ondas multidirecionais animam altura, cor e normais diretamente na GPU. Os módulos são `sculpture-math.js`, `sculpture-worker.js`, `sculptures.js` e `wave-material.js`. Os testes adicionais verificam a emenda da flor, limites de amplitude/cor e o erro de aproximação da superfície implícita.
 
 ## Paletas visuais
 
@@ -72,6 +119,6 @@ Foram confrontadas as fórmulas, suas coordenadas de renderização e os rótulo
 - Lissajous, espiral exponencial, Fourier e toroide usam equações paramétricas explícitas. A espiral áurea é aproximada pelo coeficiente 0,30635. A soma de Fourier é finita; a sobre-elevação de Gibbs é esperada. Uma única parametrização toroidal com p/q não coprimos retrilha uma curva, sem gerar automaticamente todos os componentes de um enlace.
 - As paletas são escolhas gráficas. Nenhuma cor indica comprimento de onda visível, energia ou intensidade radiométrica. A esfera móvel é um marcador de parâmetro, não uma partícula.
 
-Foram executados 18 testes, incluindo Maxwell, a equação de ondas 2D, o efeito da frequência na janela fixa e os limites de amostragem. Verificações de código e HTTP não substituem inspeção visual WebGL; esta ainda não foi realizada neste ambiente.
+A suíte atual reúne **37 testes**: Maxwell, a equação de ondas 2D, soma complexa, periodicidade, limites de amostragem, malhas das esculturas, navegação imersiva e interação do microtour. Verificações de código e HTTP não substituem inspeção visual WebGL; essa inspeção deve ser feita no navegador de destino antes de tratar uma versão como publicação final.
 
 Fontes: [ondas planas e Maxwell — OpenStax](https://openstax.org/books/university-physics-volume-2/pages/16-2-plane-electromagnetic-waves), [série da onda quadrada — MathWorld](https://mathworld.wolfram.com/FourierSeriesSquareWave.html), [nós toroidais — MathWorld](https://mathworld.wolfram.com/TorusKnot.html), [espiral logarítmica — MathWorld](https://mathworld.wolfram.com/LogarithmicSpiral.html).
